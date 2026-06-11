@@ -20,7 +20,15 @@ shift
 pull_changes() {
 	local plugin="$1"
 	local plugin_path="$(plugin_path_helper "$plugin")"
-	cd "$plugin_path" &&
+	# Skip symlinked plugins (local dev checkouts): never auto-pull them.
+	# plugin_path_helper returns a trailing-slash path; bash follows "link/" to
+	# the target dir so [[ -L "link/" ]] is false -- strip the slash first.
+	local p="${plugin_path%/}"
+	if [[ -L "$p" ]]; then
+		echo "up to date (symlink, skipped): $plugin"
+		return 0
+	fi
+	cd "$p" &&
 		GIT_TERMINAL_PROMPT=0 git pull &&
 		GIT_TERMINAL_PROMPT=0 git submodule update --init --recursive
 }
